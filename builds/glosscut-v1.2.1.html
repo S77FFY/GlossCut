@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app-repo" content="GlossCut">
+<meta name="app-version" content="1.2.1">
+<meta name="theme-color" content="#1a0212">
+<title>GlossCut</title>
+<style>
+:root{
+  --ink:#1a0212;
+  --ink2:#2b0620;
+  --hot:#ff2e88;
+  --bubble:#ff8ccf;
+  --slime:#c8f531;
+  --sun:#ffd93d;
+  --cream:#fff6fb;
+  --card:#33082a;
+  --line:rgba(255,140,207,.28);
+  --pad:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--ink);
+  color:var(--cream);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:16px;line-height:1.45;
+  padding:0 var(--pad) 64px;
+  max-width:520px;margin:0 auto;
+  overflow-x:hidden;
+}
+
+/* ---------- header : sunburst + sticker wordmark ---------- */
+header{position:relative;margin:0 calc(var(--pad) * -1);padding:26px 20px 22px;overflow:hidden;text-align:center}
+header .rays{
+  position:absolute;inset:-40% -20% auto;height:220%;
+  background:repeating-conic-gradient(from 0deg at 50% 22%,
+    rgba(255,46,136,.55) 0 5deg, rgba(255,46,136,0) 5deg 11deg);
+  animation:spin 90s linear infinite;
+}
+header .glow{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 10%, rgba(255,46,136,.5), rgba(26,2,18,0) 70%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){header .rays{animation:none}}
+header svg{position:relative;width:100%;max-width:330px;height:auto;display:block;margin:0 auto}
+.tag{position:relative;margin:6px auto 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--sun);font-weight:800}
+
+/* ---------- cards ---------- */
+.card{
+  position:relative;background:var(--card);border:2px solid var(--line);
+  border-radius:20px;padding:20px 16px 18px;margin:16px 0;
+}
+.card::before{
+  content:"";position:absolute;left:14px;right:14px;top:9px;height:0;
+  border-top:2px dashed rgba(255,140,207,.35);
+}
+.notch{position:absolute;top:2px;width:16px;height:16px;background:var(--ink);border-radius:50%}
+.notch.l{left:-9px}.notch.r{right:-9px}
+h2{
+  font-size:19px;margin:8px 0 4px;font-weight:900;letter-spacing:.02em;
+  text-transform:uppercase;color:var(--cream);
+}
+.step{display:block;font-size:12px;font-weight:900;letter-spacing:.18em;color:var(--slime);text-transform:uppercase}
+.hint{font-size:14px;color:rgba(255,246,251,.66);margin:2px 0 14px}
+
+/* hand-drawn arrow annotation */
+.scrawl{display:flex;align-items:center;gap:8px;margin:-4px 0 12px;
+  font-size:14px;color:var(--sun);transform:rotate(-1.5deg)}
+.scrawl svg{flex:0 0 auto}
+
+/* ---------- drop / pick tiles ---------- */
+.slot{
+  display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  background:rgba(255,255,255,.05);border:2px dashed rgba(255,140,207,.5);
+  color:var(--cream);border-radius:16px;padding:12px;cursor:pointer;
+  font:inherit;
+}
+.slot.filled{border-style:solid;border-color:var(--slime);background:rgba(200,245,49,.09)}
+.slot .thumb{
+  width:62px;height:82px;flex:0 0 auto;border-radius:11px;background:#12000c;
+  object-fit:cover;display:block;border:2px solid rgba(255,255,255,.12)
+}
+.slot .ph{width:62px;height:82px;flex:0 0 auto;border-radius:11px;background:rgba(255,255,255,.06);
+  display:flex;align-items:center;justify-content:center;font-size:28px}
+.slot .meta{min-width:0}
+.slot .meta{flex:1 1 auto}
+.slot .name{display:block;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .sub{display:block;font-size:13px;color:rgba(255,246,251,.6);margin-top:2px}
+.slot + .slot{margin-top:10px}
+input[type=file]{display:none}
+
+.rowbtns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+
+/* ---------- controls ---------- */
+label.f{display:block;font-size:13px;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--bubble);margin:14px 0 6px}
+input[type=text]{
+  width:100%;background:#1f0417;border:2px solid var(--line);color:var(--cream);
+  border-radius:12px;padding:12px 14px;font:inherit;font-weight:700;
+}
+input[type=text]:focus,button:focus-visible,.slot:focus-visible,input[type=range]:focus-visible{
+  outline:3px solid var(--sun);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--hot);height:34px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{
+  border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);
+  color:var(--cream);border-radius:999px;padding:9px 14px;font:inherit;font-weight:800;
+  font-size:14px;cursor:pointer;display:flex;align-items:center;gap:7px
+}
+.chip .sw{width:16px;height:16px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=true]{border-color:var(--sun);background:rgba(255,217,61,.16)}
+.chip.emo{font-size:22px;padding:6px 11px;line-height:1}
+.val{float:right;color:var(--sun);font-weight:900}
+
+/* ---------- buttons ---------- */
+button.big{
+  width:100%;border:none;border-radius:16px;padding:17px 18px;font:inherit;
+  font-weight:900;font-size:18px;letter-spacing:.04em;text-transform:uppercase;
+  background:linear-gradient(180deg,var(--hot),#d4126a);color:#fff;cursor:pointer;
+  box-shadow:0 4px 0 #8d0a46;
+}
+button.big:active{transform:translateY(2px);box-shadow:0 2px 0 #8d0a46}
+button.big[disabled]{background:#3d1030;color:rgba(255,255,255,.35);box-shadow:none}
+button.big.lime{background:linear-gradient(180deg,var(--slime),#8dbb00);color:#14210a;box-shadow:0 4px 0 #5c7a00}
+button.big.lime:active{box-shadow:0 2px 0 #5c7a00}
+button.ghost{
+  border:2px solid var(--line);background:transparent;color:var(--cream);border-radius:999px;
+  padding:9px 15px;font:inherit;font-weight:800;font-size:14px;cursor:pointer
+}
+
+/* ---------- preview / render ---------- */
+.stage{background:#000;border-radius:16px;overflow:hidden;display:flex;justify-content:center;margin-top:6px}
+.stage canvas,.stage video{width:100%;max-height:56vh;display:block;object-fit:contain}
+#titlePrev{width:170px;border-radius:14px;border:2px solid var(--line);display:block;margin:10px auto 0;background:#000}
+.bar{height:14px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),var(--hot));transition:width .12s linear}
+.status{text-align:center;font-weight:800;font-size:15px}
+.warn{background:rgba(255,217,61,.12);border:2px solid rgba(255,217,61,.4);border-radius:14px;
+  padding:12px 14px;font-size:14px;margin-top:12px}
+.hide{display:none !important}
+footer{text-align:center;font-size:12px;color:rgba(255,246,251,.32);margin-top:26px;letter-spacing:.08em}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="rays"></div><div class="glow"></div>
+  <svg viewBox="0 0 340 82" role="img" aria-label="GlossCut">
+    <text x="170" y="52" text-anchor="middle" font-family="system-ui,Roboto,sans-serif"
+      font-size="52" font-weight="900" letter-spacing="-1"
+      fill="#ffd93d" stroke="#1a0212" stroke-width="9" paint-order="stroke"
+      transform="rotate(-2.5 170 44)">GLOSSCUT</text>
+    <text x="170" y="74" text-anchor="middle" font-family="system-ui,Roboto,sans-serif"
+      font-size="15" font-weight="800" letter-spacing="3" fill="#fff6fb">2 CLIPS → 1 VIDEO</text>
+  </svg>
+  <p class="tag">stick your videos together</p>
+</header>
+
+<div class="warn hide" id="frameWarn" style="margin-top:14px">
+  <b>Open this in your normal browser.</b> You're viewing it inside an app's preview window,
+  and those windows usually block videos from loading. Tap the <b>•••</b> menu and choose
+  <b>Open in Safari</b> or <b>Open in Chrome</b>, then try again.
+</div>
+
+<div class="card" id="cardDevice">
+  <span class="notch l"></span><span class="notch r"></span>
+  <span class="step">Phone</span>
+  <h2>Which phone is this?</h2>
+  <div class="chips" id="devs">
+    <button class="chip" type="button" data-dev="ios">📱 iPhone</button>
+    <button class="chip" type="button" data-dev="android">🤖 Samsung</button>
+  </div>
+  <p class="hint" id="devTip" style="margin:12px 0 0"></p>
+</div>
+
+<div class="card" id="cardClips">
+  <span class="notch l"></span><span class="notch r"></span>
+  <span class="step">Step 1</span>
+  <h2>Pick your two clips</h2>
+  <p class="hint">Tap each box and choose a video from your phone.</p>
+
+  <button class="slot" id="slot0" type="button">
+    <span class="ph" id="ph0">🎬</span>
+    <span class="meta"><span class="name" id="name0">Add clip 1</span>
+    <span class="sub" id="sub0">plays first</span></span>
+  </button>
+  <button class="slot" id="slot1" type="button">
+    <span class="ph" id="ph1">🎬</span>
+    <span class="meta"><span class="name" id="name1">Add clip 2</span>
+    <span class="sub" id="sub1">plays second</span></span>
+  </button>
+
+  <input type="file" id="file0" accept="video/*">
+  <input type="file" id="file1" accept="video/*">
+
+  <div class="rowbtns">
+    <button class="ghost" id="swap" type="button">⇅ Swap the order</button>
+    <button class="ghost" id="clear" type="button">Start again</button>
+  </div>
+
+  <div class="warn hide" id="fmtTip">
+    <b>That clip won't open here.</b> Samsung phones often record in HEVC (H.265), which browsers
+    can't play. Two fixes:<br>
+    • In the Camera app: Settings → Advanced (or Advanced recording options) → turn off
+    <b>High efficiency video / HEVC</b>, then record again.<br>
+    • For a clip you already have: open it in Gallery, tap Edit, then Save as copy — that usually
+    writes a normal MP4 you can pick here.
+  </div>
+</div>
+
+<div class="card">
+  <span class="notch l"></span><span class="notch r"></span>
+  <span class="step">Step 2</span>
+  <h2>Make an opening screen</h2>
+  <div class="scrawl">
+    <svg width="30" height="22" aria-hidden="true"><path d="M2 4 C10 2 16 8 14 14 C13 18 8 19 8 15 C8 11 16 8 27 12"
+      fill="none" stroke="#ffd93d" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M27 12 21 9 M27 12 22 16" fill="none" stroke="#ffd93d" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <span>this shows before your clips</span>
+  </div>
+
+  <label class="f" for="t1">Big title</label>
+  <input type="text" id="t1" maxlength="34" value="BLIND BAG OPENING" placeholder="e.g. LIP GLOSS HAUL">
+
+  <label class="f" for="t2">Small line underneath</label>
+  <input type="text" id="t2" maxlength="42" value="who will I get??" placeholder="e.g. 9 to collect">
+
+  <label class="f">Sticker</label>
+  <div class="chips" id="emos"></div>
+
+  <label class="f">Colours</label>
+  <div class="chips" id="themes"></div>
+
+  <label class="f" for="dur">How long <span class="val" id="durVal">3.0s</span></label>
+  <input type="range" id="dur" min="1" max="6" step="0.5" value="3">
+
+  <canvas id="titlePrev" width="270" height="480" aria-label="Opening screen preview"></canvas>
+</div>
+
+<div class="card">
+  <span class="notch l"></span><span class="notch r"></span>
+  <span class="step">Step 3</span>
+  <h2>Make the video</h2>
+  <p class="hint">Keep the screen on and wait — it plays both clips through once while it records.</p>
+
+  <label class="f">Size <span class="val" id="qVal">Good (720p)</span></label>
+  <div class="chips" id="quality"></div>
+
+  <div class="rowbtns" style="margin-bottom:12px">
+    <button class="ghost" id="mute" type="button" aria-pressed="false">🔊 Sound on while making</button>
+  </div>
+
+  <button class="big" id="go" type="button">Make my video</button>
+  <p class="status" id="gomsg" style="margin:10px 0 0;font-size:14px"></p>
+
+  <div id="renderBox" class="hide">
+    <div class="bar"><i id="barFill"></i></div>
+    <p class="status" id="status">Getting ready…</p>
+    <div class="stage"><canvas id="stage"></canvas></div>
+    <div class="rowbtns"><button class="ghost" id="cancel" type="button">Stop</button></div>
+  </div>
+
+  <div id="doneBox" class="hide">
+    <div class="stage"><video id="out" controls playsinline></video></div>
+    <p class="status" id="doneInfo" style="margin:12px 0"></p>
+    <button class="big lime" id="share" type="button">Send to a friend</button>
+    <div style="height:10px"></div>
+    <button class="big" id="save" type="button">Save to my phone</button>
+    <div class="rowbtns"><button class="ghost" id="again" type="button">Make another one</button></div>
+    <div class="warn hide" id="webmWarn">This video saved as a <b>.webm</b> file. Some chat apps won't play it —
+      if your friend can't open it, save it to your phone and send it from your gallery.</div>
+  </div>
+
+  <div class="warn hide" id="noSupport">This phone's browser can't record video. Try opening this page in Chrome.</div>
+</div>
+
+<!-- hidden decode surfaces -->
+<video id="v0" playsinline preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;top:0;left:0"></video>
+<video id="v1" playsinline preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;top:0;left:0"></video>
+
+<footer>GlossCut v1.2.1</footer>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+
+/* ---------------- state ---------------- */
+var slots=[
+  {video:$("v0"),file:null,url:null,dur:0,w:0,h:0,thumb:null,src:null,gain:null},
+  {video:$("v1"),file:null,url:null,dur:0,w:0,h:0,thumb:null,src:null,gain:null}
+];
+var THEMES=[
+  {id:"bubblegum",name:"Bubblegum",a:"#ff2e88",b:"#7a0038",ray:"rgba(255,255,255,.16)",title:"#ffffff",sub:"#ffd93d"},
+  {id:"slime",name:"Slime",a:"#c8f531",b:"#5f8c00",ray:"rgba(255,255,255,.20)",title:"#1a2a00",sub:"#ff2e88"},
+  {id:"candy",name:"Candy",a:"#ff8ccf",b:"#6d3bd6",ray:"rgba(255,255,255,.18)",title:"#ffffff",sub:"#2b0620"},
+  {id:"midnight",name:"Midnight",a:"#2b0620",b:"#05010a",ray:"rgba(255,46,136,.35)",title:"#ffd93d",sub:"#ff8ccf"}
+];
+var EMOS=["💄","✨","🐰","🧸","💖","🍬","🌈","🚫"];
+var cfg={theme:THEMES[0],emo:"💄",dur:3,quality:720,monitor:true};
+
+var UA=navigator.userAgent||"";
+var isAndroidUA=/Android/i.test(UA);
+var noWebm=(function(){
+  try{ return !!window.MediaRecorder && !MediaRecorder.isTypeSupported("video/webm"); }catch(e){ return false; }
+})();
+var autoIOS = !isAndroidUA && (
+  /iPad|iPhone|iPod/i.test(UA) ||
+  ((navigator.platform||"").indexOf("Mac")===0 && navigator.maxTouchPoints>1) ||
+  noWebm ||                                   // WebKit records mp4 only
+  (/Safari/.test(UA) && !/Chrome|Chromium|CriOS|Edg/.test(UA))
+);
+var device=autoIOS?"ios":"android";
+var wake=null;
+var inFrame=(function(){ try{ return window.self!==window.top; }catch(e){ return true; } })();
+if(inFrame)document.getElementById("frameWarn").classList.remove("hide");
+
+var FADE=0.28;
+var ac=null,dest=null,monitorGain=null;
+var rec=null,chunks=[],rafId=0,cancelled=false,rendering=false;
+var outBlob=null,outName="";
+var ctx=$("stage").getContext("2d");
+var pctx=$("titlePrev").getContext("2d");
+
+/* ---------------- capability ---------------- */
+var canRecord=!!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
+if(!canRecord)$("noSupport").classList.remove("hide");
+
+function pickMime(){
+  var list=device==="ios"
+    ? ["video/mp4","video/mp4;codecs=avc1.42E01E,mp4a.40.2"]
+    : ["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=h264,aac","video/mp4",
+       "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  for(var i=0;i<list.length;i++){
+    try{ if(MediaRecorder.isTypeSupported(list[i]))return list[i]; }catch(e){}
+  }
+  return "";
+}
+
+/* ---------------- chips ---------------- */
+function buildChips(){
+  var te=$("themes");
+  THEMES.forEach(function(t){
+    var b=document.createElement("button");
+    b.type="button";b.className="chip";b.setAttribute("aria-pressed",t.id===cfg.theme.id);
+    b.innerHTML='<span class="sw" style="background:linear-gradient(135deg,'+t.a+','+t.b+')"></span>'+t.name;
+    b.onclick=function(){cfg.theme=t;[].forEach.call(te.children,function(c){c.setAttribute("aria-pressed","false")});
+      b.setAttribute("aria-pressed","true");drawTitlePreview();};
+    te.appendChild(b);
+  });
+  var ee=$("emos");
+  EMOS.forEach(function(e){
+    var b=document.createElement("button");
+    b.type="button";b.className="chip emo";b.textContent=e;
+    b.setAttribute("aria-label",e==="🚫"?"no sticker":"sticker "+e);
+    b.setAttribute("aria-pressed",e===cfg.emo);
+    b.onclick=function(){cfg.emo=e;[].forEach.call(ee.children,function(c){c.setAttribute("aria-pressed","false")});
+      b.setAttribute("aria-pressed","true");drawTitlePreview();};
+    ee.appendChild(b);
+  });
+  var qe=$("quality");
+  [{v:720,n:"Good (720p)"},{v:1080,n:"Best (1080p)"}].forEach(function(q){
+    var b=document.createElement("button");
+    b.type="button";b.className="chip";b.textContent=q.n;
+    b.setAttribute("aria-pressed",q.v===cfg.quality);
+    b.onclick=function(){cfg.quality=q.v;$("qVal").textContent=q.n;
+      [].forEach.call(qe.children,function(c){c.setAttribute("aria-pressed","false")});
+      b.setAttribute("aria-pressed","true");};
+    qe.appendChild(b);
+  });
+}
+buildChips();
+
+/* ---------------- phone mode ---------------- */
+function setDevice(d,userPicked){
+  device=d;
+  [].forEach.call($("devs").children,function(b){
+    b.setAttribute("aria-pressed",String(b.getAttribute("data-dev")===d));
+  });
+  var auto=(d==="ios")===autoIOS;
+  $("fmtTip").innerHTML = d==="ios"
+    ? "<b>That clip won't open here.</b> Nearly always this means the page is running inside "+
+      "another app's preview window rather than Safari. Open it in Safari and pick the clip again. "+
+      "If it still won't load, open the clip in Photos, tap Edit then Done to save a fresh copy, and choose that one."
+    : "<b>That clip won't open here.</b> Samsung phones often record in HEVC (H.265), which Chrome can't play. Two fixes:<br>"+
+      "\u2022 In the Camera app: Settings \u2192 Advanced recording options \u2192 turn off <b>High efficiency video / HEVC</b>, then record again.<br>"+
+      "\u2022 For a clip you already have: open it in Gallery, tap Edit, then Save as copy \u2014 that usually writes a normal MP4 you can pick here.";
+  if(d==="ios"){
+    $("devTip").textContent="Open this in Safari, keep the screen on while it records, and flick the side switch off silent if you want to hear it."+(auto&&!userPicked?" (picked automatically)":"");
+    $("save").textContent="Save to Photos";
+    $("noSupport").innerHTML="This iPhone's browser can't record video. It needs iOS 15 or newer.";
+    if(!userPicked){ cfg.monitor=false; $("mute").textContent="🔇 Sound off while making";
+      $("mute").setAttribute("aria-pressed","true"); if(monitorGain)monitorGain.gain.value=0; }
+  }else{
+    $("devTip").textContent="Open this in Chrome and keep the screen on while it records."+(auto&&!userPicked?" (picked automatically)":"");
+    $("save").textContent="Save to my phone";
+    $("noSupport").innerHTML="This browser can't record video. Try opening the page in Chrome.";
+  }
+}
+[].forEach.call($("devs").children,function(b){
+  b.onclick=function(){ setDevice(b.getAttribute("data-dev"),true); };
+});
+setDevice(device,false);
+
+function keepAwake(on){
+  try{
+    if(on&&navigator.wakeLock&&!wake){
+      navigator.wakeLock.request("screen").then(function(w){wake=w;}).catch(function(){});
+    }else if(!on&&wake){ wake.release(); wake=null; }
+  }catch(e){}
+}
+
+/* ---------------- file loading ---------------- */
+[0,1].forEach(function(i){
+  $("slot"+i).onclick=function(){ $("file"+i).click(); };
+  $("file"+i).onchange=function(e){
+    var f=e.target.files&&e.target.files[0];
+    if(f)loadClip(i,f);
+    e.target.value="";
+  };
+});
+
+function loadClip(i,file){
+  var s=slots[i];
+  if(s.url)URL.revokeObjectURL(s.url);
+  s.file=file;s.url=URL.createObjectURL(file);s.dur=0;s.thumb=null;s.state="loading";
+  setSlotText(i,file.name,"checking this clip…");
+  refresh();
+
+  var v=s.video, done=false;
+  v.onloadedmetadata=null;v.onerror=null;
+
+  var ready=function(){
+    if(done||s.file!==file)return; done=true;
+    try{v.pause()}catch(e){}
+    v.muted=false;
+    s.w=v.videoWidth;s.h=v.videoHeight;
+    resolveDuration(v,function(d){
+      s.dur=d;s.state="ready";
+      grabThumb(i);
+      setSlotText(i,file.name,(isFinite(d)&&d>0?fmt(d):"length unknown")+"  •  "+s.w+"×"+s.h);
+      refresh();
+    });
+  };
+  var stuck=function(){
+    if(done||s.file!==file)return;
+    s.state="error";
+    setSlotText(i,file.name,"couldn't load this clip — tap to try again");
+    $("fmtTip").classList.remove("hide");
+    refresh();
+  };
+
+  v.onloadedmetadata=ready;
+  v.onloadeddata=ready;
+  v.onerror=stuck;
+
+  // Safari and in-app browsers often refuse to fetch video data until something plays.
+  // A muted play is allowed without a tap, and it forces the metadata through.
+  v.muted=true;
+  v.setAttribute("playsinline","");
+  v.src=s.url;
+  v.load();
+  var p=v.play();
+  if(p&&p.catch)p.catch(function(){});
+  setTimeout(function(){ if(!done&&v.videoWidth)ready(); },1200);
+  setTimeout(stuck,12000);
+}
+
+// Android files sometimes report Infinity until you seek far ahead
+function resolveDuration(v,cb){
+  if(isFinite(v.duration)&&v.duration>0)return cb(v.duration);
+  var done=false;
+  var onT=function(){
+    if(done)return;
+    if(isFinite(v.duration)&&v.duration>0){done=true;v.removeEventListener("timeupdate",onT);
+      try{v.currentTime=0}catch(e){} cb(v.duration);}
+  };
+  v.addEventListener("timeupdate",onT);
+  try{ v.currentTime=1e6; }catch(e){}
+  setTimeout(function(){ if(!done){done=true;v.removeEventListener("timeupdate",onT);cb(v.duration||0);} },2500);
+}
+
+function grabThumb(i){
+  var s=slots[i],v=s.video;
+  var seekTo=Math.min(0.4,(s.dur||1)/4);
+  var on=function(){
+    v.removeEventListener("seeked",on);
+    try{
+      var c=document.createElement("canvas");
+      var r=Math.min(124/s.w,164/s.h);
+      c.width=Math.max(2,Math.round(s.w*r));c.height=Math.max(2,Math.round(s.h*r));
+      c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+      s.thumb=c.toDataURL("image/jpeg",0.7);
+      showThumb(i);
+    }catch(e){}
+    try{v.currentTime=0}catch(e){}
+  };
+  v.addEventListener("seeked",on);
+  try{ v.currentTime=seekTo; }catch(e){}
+}
+
+function showThumb(i){
+  var s=slots[i],ph=$("ph"+i);
+  if(!s.thumb)return;
+  var img=document.createElement("img");
+  img.className="thumb";img.alt="";img.src=s.thumb;
+  ph.replaceWith(img);img.id="ph"+i;
+}
+function setSlotText(i,name,sub){
+  $("name"+i).textContent=name;
+  $("sub"+i).textContent=sub;
+  $("slot"+i).classList.toggle("filled",!!slots[i].file);
+}
+function fmt(s){ s=Math.round(s); return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2); }
+
+$("swap").onclick=function(){
+  var a=slots[0],b=slots[1];
+  var keep=["file","url","dur","w","h","thumb","state"];
+  a.video.onloadedmetadata=a.video.onloadeddata=a.video.onerror=null;
+  b.video.onloadedmetadata=b.video.onloadeddata=b.video.onerror=null;
+  keep.forEach(function(k){var t=a[k];a[k]=b[k];b[k]=t;});
+  // swap the media between the two elements too
+  var ua=a.url,ub=b.url;
+  a.video.src=ua||"";b.video.src=ub||"";
+  a.video.load();b.video.load();
+  redrawSlots();
+};
+$("clear").onclick=function(){
+  slots.forEach(function(s,i){
+    if(s.url)URL.revokeObjectURL(s.url);
+    s.file=null;s.url=null;s.dur=0;s.thumb=null;s.state="empty";
+    s.video.removeAttribute("src");s.video.load();
+  });
+  $("fmtTip").classList.add("hide");
+  redrawSlots();
+};
+function redrawSlots(){
+  [0,1].forEach(function(i){
+    var s=slots[i],ph=$("ph"+i);
+    if(!s.file){
+      var sp=document.createElement("span");sp.className="ph";sp.id="ph"+i;sp.textContent="🎬";
+      ph.replaceWith(sp);
+      setSlotText(i,"Add clip "+(i+1),i===0?"plays first":"plays second");
+    }else{
+      setSlotText(i,s.file.name,(isFinite(s.dur)?fmt(s.dur):"?")+"  •  "+s.w+"×"+s.h);
+      if(s.thumb)showThumb(i);
+    }
+  });
+  refresh();
+}
+function clipIssue(i){
+  var st=slots[i].state||"empty";
+  if(st==="ready")return null;
+  if(st==="loading")return "Clip "+(i+1)+" is still loading";
+  if(st==="error")return "Clip "+(i+1)+" won't play here";
+  return "Clip "+(i+1)+" isn't picked yet";
+}
+function refresh(){
+  var m=$("gomsg");
+  $("go").disabled=rendering;
+  if(rendering){m.textContent="";return;}
+  if(!canRecord){m.textContent=device==="ios"
+    ? "This browser can't record video — it needs iOS 15 or newer."
+    : "This browser can't record video — try Chrome.";
+    m.style.color="#ffd93d";return;}
+  var issues=[clipIssue(0),clipIssue(1)].filter(Boolean);
+  if(issues.length){ m.textContent=issues.join(" · ");m.style.color="#ffd93d"; }
+  else { m.textContent="Clip 1 ✓  Clip 2 ✓  — ready when you are";m.style.color="#c8f531"; }
+}
+
+/* ---------------- title screen drawing ---------------- */
+$("t1").oninput=$("t2").oninput=drawTitlePreview;
+$("dur").oninput=function(){cfg.dur=parseFloat(this.value);$("durVal").textContent=cfg.dur.toFixed(1)+"s";};
+$("mute").onclick=function(){
+  cfg.monitor=!cfg.monitor;
+  this.setAttribute("aria-pressed",String(!cfg.monitor));
+  this.textContent=cfg.monitor?"🔊 Sound on while making":"🔇 Sound off while making";
+  if(monitorGain)monitorGain.gain.value=cfg.monitor?1:0;
+};
+
+function wrap(c,text,maxW){
+  var words=text.split(/\s+/),lines=[],cur="";
+  for(var i=0;i<words.length;i++){
+    var t=cur?cur+" "+words[i]:words[i];
+    if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=words[i];}else cur=t;
+  }
+  if(cur)lines.push(cur);
+  return lines;
+}
+
+function drawTitle(c,W,H,t){
+  var th=cfg.theme,cx=W/2,cy=H*0.30;
+  var g=c.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,th.a);g.addColorStop(1,th.b);
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+
+  // sunburst rays, echoing the packet
+  var rays=26,R=Math.max(W,H)*1.4;
+  c.save();c.translate(cx,cy);c.rotate(t*0.06);
+  c.fillStyle=th.ray;
+  for(var i=0;i<rays;i++){
+    var a0=(i/rays)*Math.PI*2,a1=a0+(Math.PI*2/rays)*0.5;
+    c.beginPath();c.moveTo(0,0);
+    c.lineTo(Math.cos(a0)*R,Math.sin(a0)*R);
+    c.lineTo(Math.cos(a1)*R,Math.sin(a1)*R);
+    c.closePath();c.fill();
+  }
+  c.restore();
+
+  var pop=Math.min(1,t/0.35);
+  var ease=1-Math.pow(1-pop,3);
+  var scale=0.88+0.12*ease;
+
+  var title=($("t1").value||"").trim().toUpperCase();
+  var sub=($("t2").value||"").trim();
+  var maxW=W*0.84;
+  var hasEmo=cfg.emo&&cfg.emo!=="\ud83d\udeab";
+  var emoSize=Math.round(H*0.13);
+
+  // measure everything first so the whole block sits in the middle
+  var size=Math.round(H*0.088);
+  c.font="900 "+size+"px system-ui,Roboto,sans-serif";
+  var lines=title?wrap(c,title,maxW):[];
+  while(lines.length>3&&size>H*0.05){
+    size=Math.round(size*0.9);
+    c.font="900 "+size+"px system-ui,Roboto,sans-serif";
+    lines=wrap(c,title,maxW);
+  }
+  var lh=Math.round(size*1.12);
+  var ss=Math.round(H*0.038);
+  var blockH=(hasEmo?emoSize*1.35:0)+lines.length*lh+(sub?ss*2.3:0);
+  var y=Math.round((H-blockH)/2);
+
+  c.save();
+  c.translate(cx,H/2); c.scale(scale,scale); c.translate(-cx,-H/2);
+  c.globalAlpha=ease;
+  c.textAlign="center";
+  c.textBaseline="top";
+  c.lineJoin="round";c.miterLimit=2;
+
+  if(hasEmo){
+    c.font=emoSize+"px system-ui,'Apple Color Emoji','Noto Color Emoji',sans-serif";
+    c.fillStyle=th.title;
+    c.fillText(cfg.emo,cx,y);
+    y+=emoSize*1.35;
+  }
+
+  c.font="900 "+size+"px system-ui,Roboto,sans-serif";
+  lines.forEach(function(ln){
+    c.save();
+    c.translate(cx,y); c.rotate(-0.022);
+    c.lineWidth=Math.max(6,size*0.16); c.strokeStyle=th.b;
+    c.strokeText(ln,0,0);
+    c.fillStyle=th.title; c.fillText(ln,0,0);
+    c.restore();
+    y+=lh;
+  });
+
+  if(sub){
+    y+=ss*0.6;
+    c.font="800 "+ss+"px system-ui,Roboto,sans-serif";
+    c.lineWidth=Math.max(4,ss*0.28); c.strokeStyle=th.b;
+    c.strokeText(sub,cx,y);
+    c.fillStyle=th.sub; c.fillText(sub,cx,y);
+  }
+  c.restore();
+}
+
+function drawTitlePreview(){
+  var cv=$("titlePrev");
+  drawTitle(pctx,cv.width,cv.height,0.6);
+}
+drawTitlePreview();
+
+/* ---------------- audio graph ---------------- */
+function initAudio(){
+  if(ac)return;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  ac=new AC();
+  dest=ac.createMediaStreamDestination();
+  monitorGain=ac.createGain();
+  monitorGain.gain.value=cfg.monitor?1:0;
+  monitorGain.connect(ac.destination);
+  slots.forEach(function(s){
+    try{
+      s.src=ac.createMediaElementSource(s.video);
+      s.gain=ac.createGain();s.gain.gain.value=0;
+      s.src.connect(s.gain);
+      s.gain.connect(dest);
+      s.gain.connect(monitorGain);
+    }catch(e){}
+  });
+}
+
+/* ---------------- render ---------------- */
+$("go").onclick=startRender;
+$("cancel").onclick=function(){ cancelled=true; stopAll(); reset(); };
+$("again").onclick=function(){ $("doneBox").classList.add("hide"); refresh();
+  window.scrollTo({top:0,behavior:"smooth"}); };
+
+function outSize(){
+  var s=slots[0],w=s.w||1080,h=s.h||1920,target=cfg.quality;
+  var r=target/Math.max(w,h);
+  if(r>1)r=1;
+  var W=Math.round(w*r/2)*2,H=Math.round(h*r/2)*2;
+  return {W:Math.max(2,W),H:Math.max(2,H)};
+}
+
+function fitDraw(c,v,W,H){
+  if(!v.videoWidth)return;
+  var r=Math.min(W/v.videoWidth,H/v.videoHeight);
+  var w=v.videoWidth*r,h=v.videoHeight*r;
+  c.drawImage(v,(W-w)/2,(H-h)/2,w,h);
+}
+
+function fadeAlpha(t,dur){
+  if(!isFinite(dur)||dur<1.2)return 0;
+  if(t<FADE)return 1-t/FADE;
+  if(t>dur-FADE)return Math.min(1,(t-(dur-FADE))/FADE);
+  return 0;
+}
+
+var phase,phaseStart,clipIdx,total,elapsedBefore,size;
+
+function startRender(){
+  if(rendering)return;
+  if(!canRecord){ alert(device==="ios"
+    ? "This browser can't record video. It needs iOS 15 or newer."
+    : "This browser can't record video. Try opening the page in Chrome."); return; }
+  var issues=[clipIssue(0),clipIssue(1)].filter(Boolean);
+  if(issues.length){
+    $("gomsg").textContent=issues.join(" · ")+" — sort that first";
+    $("gomsg").style.color="#ffd93d";
+    $("cardClips").scrollIntoView({behavior:"smooth",block:"start"});
+    return;
+  }
+  rendering=true;cancelled=false;outBlob=null;
+  $("go").disabled=true;
+  $("doneBox").classList.add("hide");
+  $("renderBox").classList.remove("hide");
+  $("status").textContent="Getting ready…";
+  $("barFill").style.width="0%";
+
+  keepAwake(true);
+  size=outSize();
+  var cv=$("stage");cv.width=size.W;cv.height=size.H;
+  ctx.fillStyle="#000";ctx.fillRect(0,0,size.W,size.H);
+
+  initAudio();
+  var unlock=slots.map(function(s){
+    return (ac?ac.resume():Promise.resolve()).then(function(){
+      return s.video.play().then(function(){s.video.pause();try{s.video.currentTime=0}catch(e){}})
+        .catch(function(){});
+    });
+  });
+
+  Promise.all(unlock).then(function(){
+    var stream=cv.captureStream(30);
+    if(dest&&dest.stream.getAudioTracks()[0])stream.addTrack(dest.stream.getAudioTracks()[0]);
+    var mime=pickMime();
+    var opts={videoBitsPerSecond:cfg.quality>=1080?6000000:3500000,audioBitsPerSecond:128000};
+    if(mime)opts.mimeType=mime;
+    try{ rec=new MediaRecorder(stream,opts); }
+    catch(e){ try{rec=new MediaRecorder(stream);}catch(e2){ fail("This browser wouldn't start recording."); return; } }
+
+    chunks=[];
+    rec.ondataavailable=function(ev){ if(ev.data&&ev.data.size)chunks.push(ev.data); };
+    rec.onstop=finish;
+    rec.start(1000);
+
+    total=cfg.dur+(isFinite(slots[0].dur)?slots[0].dur:0)+(isFinite(slots[1].dur)?slots[1].dur:0);
+    phase="title";phaseStart=performance.now();elapsedBefore=0;
+    $("status").textContent="Making your opening screen…";
+    rafId=requestAnimationFrame(frame);
+  });
+}
+
+function frame(){
+  if(cancelled)return;
+  var now=performance.now(),done=0;
+
+  if(phase==="title"){
+    var t=(now-phaseStart)/1000;
+    drawTitle(ctx,size.W,size.H,t);
+    var a=fadeAlpha(t,cfg.dur);
+    if(a>0){ctx.fillStyle="rgba(0,0,0,"+a.toFixed(3)+")";ctx.fillRect(0,0,size.W,size.H);}
+    done=Math.min(t,cfg.dur);
+    if(t>=cfg.dur){ startClip(0); }
+  }else{
+    var s=slots[clipIdx],v=s.video;
+    ctx.fillStyle="#000";ctx.fillRect(0,0,size.W,size.H);
+    fitDraw(ctx,v,size.W,size.H);
+    var ct=v.currentTime||0;
+    var a2=fadeAlpha(ct,s.dur);
+    if(a2>0){ctx.fillStyle="rgba(0,0,0,"+a2.toFixed(3)+")";ctx.fillRect(0,0,size.W,size.H);}
+    done=elapsedBefore+ct;
+    var ended=v.ended||(isFinite(s.dur)&&s.dur>0&&ct>=s.dur-0.06);
+    if(ended){
+      if(clipIdx===0){ startClip(1); }
+      else { stopAll(); return; }
+    }
+  }
+
+  if(total>0)$("barFill").style.width=Math.min(100,(done/total)*100).toFixed(1)+"%";
+  rafId=requestAnimationFrame(frame);
+}
+
+function startClip(i){
+  clipIdx=i;phase="clip";
+  elapsedBefore=cfg.dur+(i===1&&isFinite(slots[0].dur)?slots[0].dur:0);
+  $("status").textContent=i===0?"Playing clip 1…":"Playing clip 2…";
+  var s=slots[i],v=s.video;
+  slots.forEach(function(o){ if(o!==s&&o.gain)o.gain.gain.value=0; });
+  try{v.currentTime=0}catch(e){}
+  if(s.gain&&ac){
+    var n=ac.currentTime,g=s.gain.gain;
+    g.cancelScheduledValues(n);g.setValueAtTime(0,n);
+    g.linearRampToValueAtTime(1,n+Math.min(FADE,0.2));
+    if(isFinite(s.dur)&&s.dur>1.2){
+      g.setValueAtTime(1,n+s.dur-FADE);
+      g.linearRampToValueAtTime(0,n+s.dur);
+    }
+  }
+  var p=v.play();
+  if(p&&p.catch)p.catch(function(){ fail("The video wouldn't play. Try picking it again."); });
+}
+
+function stopAll(){
+  keepAwake(false);
+  cancelAnimationFrame(rafId);
+  slots.forEach(function(s){ try{s.video.pause()}catch(e){} if(s.gain)s.gain.gain.value=0; });
+  if(rec&&rec.state!=="inactive"){ try{rec.stop()}catch(e){} }
+}
+
+function finish(){
+  rendering=false;
+  if(cancelled){ chunks=[]; return; }
+  var type=(rec&&rec.mimeType)||(device==="ios"?"video/mp4":"video/webm");
+  outBlob=new Blob(chunks,{type:(type.split(";")[0]||(device==="ios"?"video/mp4":"video/webm"))});
+  chunks=[];
+  var isMp4=outBlob.type.indexOf("mp4")>-1;
+  var d=new Date();
+  outName="my-video-"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+
+    "-"+("0"+d.getHours()).slice(-2)+("0"+d.getMinutes()).slice(-2)+(isMp4?".mp4":".webm");
+
+  $("renderBox").classList.add("hide");
+  $("doneBox").classList.remove("hide");
+  $("webmWarn").classList.toggle("hide",isMp4||device==="ios");
+  var url=URL.createObjectURL(outBlob);
+  $("out").src=url;
+  $("doneInfo").textContent="Done! "+(outBlob.size/1048576).toFixed(1)+" MB · about "+Math.round(total)+" seconds long";
+  refresh();
+  $("doneBox").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function fail(msg){
+  keepAwake(false);
+  cancelled=true;rendering=false;
+  cancelAnimationFrame(rafId);
+  slots.forEach(function(s){try{s.video.pause()}catch(e){}});
+  if(rec&&rec.state!=="inactive"){try{rec.stop()}catch(e){}}
+  $("renderBox").classList.add("hide");
+  $("status").textContent=msg;
+  alert(msg);
+  refresh();
+}
+function reset(){
+  $("renderBox").classList.add("hide");
+  rendering=false;refresh();
+}
+
+/* ---------------- share / save ---------------- */
+$("share").onclick=function(){
+  if(!outBlob)return;
+  var f=new File([outBlob],outName,{type:outBlob.type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f],title:"My video"}).catch(function(){});
+  }else{
+    alert("Sharing isn't available here — tap 'Save to my phone', then send it from your gallery.");
+  }
+};
+$("save").onclick=function(){
+  if(!outBlob)return;
+  var f=new File([outBlob],outName,{type:outBlob.type});
+  if(device==="ios"&&navigator.canShare&&navigator.canShare({files:[f]})){
+    // iOS saves to the camera roll through the share sheet
+    $("doneInfo").textContent="In the share sheet, choose Save Video.";
+    navigator.share({files:[f]}).catch(function(){});
+    return;
+  }
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(outBlob);a.download=outName;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);
+};
+
+window.addEventListener("beforeunload",function(){
+  slots.forEach(function(s){ if(s.url)URL.revokeObjectURL(s.url); });
+});
+})();
+</script>
+</body>
+</html>
