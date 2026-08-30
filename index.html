@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="app-repo" content="GlossCut">
-<meta name="app-version" content="1.2.0">
+<meta name="app-version" content="1.2.1">
 <meta name="theme-color" content="#1a0212">
 <title>GlossCut</title>
 <style>
@@ -279,7 +279,7 @@ footer{text-align:center;font-size:12px;color:rgba(255,246,251,.32);margin-top:2
 <video id="v0" playsinline preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;top:0;left:0"></video>
 <video id="v1" playsinline preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;top:0;left:0"></video>
 
-<footer>GlossCut v1.2.0</footer>
+<footer>GlossCut v1.2.1</footer>
 
 <script>
 (function(){
@@ -610,47 +610,59 @@ function drawTitle(c,W,H,t){
 
   var pop=Math.min(1,t/0.35);
   var ease=1-Math.pow(1-pop,3);
-  var scale=0.86+0.14*ease;
-
-  c.save();c.translate(cx,H*0.5);c.scale(scale,scale);c.translate(0,-H*0.5);
-  c.textAlign="center";c.globalAlpha=ease;
-
-  if(cfg.emo&&cfg.emo!=="🚫"){
-    c.font=Math.round(H*0.12)+"px system-ui,sans-serif";
-    c.textBaseline="middle";
-    c.fillText(cfg.emo,cx,H*0.30);
-  }
+  var scale=0.88+0.12*ease;
 
   var title=($("t1").value||"").trim().toUpperCase();
   var sub=($("t2").value||"").trim();
   var maxW=W*0.84;
+  var hasEmo=cfg.emo&&cfg.emo!=="\ud83d\udeab";
+  var emoSize=Math.round(H*0.13);
+
+  // measure everything first so the whole block sits in the middle
   var size=Math.round(H*0.088);
   c.font="900 "+size+"px system-ui,Roboto,sans-serif";
-  var lines=wrap(c,title,maxW);
+  var lines=title?wrap(c,title,maxW):[];
   while(lines.length>3&&size>H*0.05){
     size=Math.round(size*0.9);
     c.font="900 "+size+"px system-ui,Roboto,sans-serif";
     lines=wrap(c,title,maxW);
   }
-  c.textBaseline="alphabetic";
+  var lh=Math.round(size*1.12);
+  var ss=Math.round(H*0.038);
+  var blockH=(hasEmo?emoSize*1.35:0)+lines.length*lh+(sub?ss*2.3:0);
+  var y=Math.round((H-blockH)/2);
+
+  c.save();
+  c.translate(cx,H/2); c.scale(scale,scale); c.translate(-cx,-H/2);
+  c.globalAlpha=ease;
+  c.textAlign="center";
+  c.textBaseline="top";
   c.lineJoin="round";c.miterLimit=2;
-  var lh=size*1.1, startY=H*0.52+(size*0.35);
-  lines.forEach(function(ln,i){
-    var y=startY+i*lh;
-    c.save();c.translate(cx,y);c.rotate(-0.025);
-    c.lineWidth=Math.max(6,size*0.16);c.strokeStyle=th.b;
+
+  if(hasEmo){
+    c.font=emoSize+"px system-ui,'Apple Color Emoji','Noto Color Emoji',sans-serif";
+    c.fillStyle=th.title;
+    c.fillText(cfg.emo,cx,y);
+    y+=emoSize*1.35;
+  }
+
+  c.font="900 "+size+"px system-ui,Roboto,sans-serif";
+  lines.forEach(function(ln){
+    c.save();
+    c.translate(cx,y); c.rotate(-0.022);
+    c.lineWidth=Math.max(6,size*0.16); c.strokeStyle=th.b;
     c.strokeText(ln,0,0);
-    c.fillStyle=th.title;c.fillText(ln,0,0);
+    c.fillStyle=th.title; c.fillText(ln,0,0);
     c.restore();
+    y+=lh;
   });
 
   if(sub){
-    var ss=Math.round(H*0.038);
+    y+=ss*0.6;
     c.font="800 "+ss+"px system-ui,Roboto,sans-serif";
-    var sy=startY+lines.length*lh+ss*0.9;
-    c.lineWidth=Math.max(4,ss*0.28);c.strokeStyle=th.b;
-    c.strokeText(sub,cx,sy);
-    c.fillStyle=th.sub;c.fillText(sub,cx,sy);
+    c.lineWidth=Math.max(4,ss*0.28); c.strokeStyle=th.b;
+    c.strokeText(sub,cx,y);
+    c.fillStyle=th.sub; c.fillText(sub,cx,y);
   }
   c.restore();
 }
